@@ -1,6 +1,7 @@
 import { BookOpen, LucideIcon, MapPin, School, Users } from "lucide-react";
 import Q12026 from "@/_components/Q12026.tsx";
 import Q22026 from "@/_components/Q22026.tsx";
+import Q32026 from "@/_components/Q32026.tsx";
 import { ComponentType } from "react";
 
 export interface Stat {
@@ -76,6 +77,17 @@ export const MILESTONES_DATA: MilestonesDataMap = {
       pdf: "/Q2_2026_IMPACT_UPDATE.pdf",
       stats: [],
     },
+    q3: {
+      id: "q3",
+      slug: "q3milestone",
+      quarterLabel: "Q3 2026",
+      shortLabel: "Q3",
+      dateRange: "Jul – Sept 2026",
+      tagline: "Empowering Rural Futures",
+      component: Q32026,
+      pdf: "/Q3_2026_IMPACT_UPDATE.pdf",
+      stats: [],
+    },
   },
 };
 
@@ -87,7 +99,7 @@ export const AVAILABLE_YEARS = Object.keys(MILESTONES_DATA)
 /** Default year + quarter shown on first render. */
 export const LATEST_IMPACT = {
   year: 2026,
-  quarter: "q2",
+  quarter: "q3",
 } as const;
 
 
