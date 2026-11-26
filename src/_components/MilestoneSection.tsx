@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { motion, useInView } from "framer-motion";
+import { AnimatePresence, motion, useInView } from "framer-motion";
 import {
   MILESTONES_DATA,
   AVAILABLE_YEARS,
@@ -7,6 +7,7 @@ import {
   type QuarterMilestone,
 } from "@/data/MileStoneData.ts";
 import MilestoneCard from "@/_components/MilestoneCard.tsx";
+import {  ChevronRight } from "lucide-react";
 
 const QUARTER_ORDER = ["q1", "q2", "q3", "q4"] as const;
 
@@ -23,6 +24,9 @@ const QUARTER_ORDER = ["q1", "q2", "q3", "q4"] as const;
  * To add a future year, just add entries to MILESTONES_DATA — no UI changes needed.
  */
 export default function MilestonesAccordion() {
+  const cardsRef = useRef<HTMLDivElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [canScroll, setCanScroll] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
   const [selection, setSelection] = useState<{
@@ -60,6 +64,50 @@ export default function MilestonesAccordion() {
   //   activeCard?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   // }, [selection.quarter, selection.year]);
 
+  useEffect(() => {
+    const container = cardsRef.current;
+    if (!container) return;
+
+    const updateScroll = () => {
+      const cards = Array.from(
+        container.querySelectorAll<HTMLElement>("[data-milestone-card]")
+      );
+
+      if (!cards.length) return;
+
+      const containerLeft = container.getBoundingClientRect().left;
+
+      let closestIndex = 0;
+      let closestDistance = Infinity;
+
+      cards.forEach((card, index) => {
+        const distance = Math.abs(
+          card.getBoundingClientRect().left - containerLeft
+        );
+
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestIndex = index;
+        }
+      });
+
+      setActiveIndex(closestIndex);
+      setCanScroll(
+        container.scrollWidth > container.clientWidth + 5
+      );
+    };
+
+    updateScroll();
+
+    container.addEventListener("scroll", updateScroll, { passive: true });
+    window.addEventListener("resize", updateScroll);
+
+    return () => {
+      container.removeEventListener("scroll", updateScroll);
+      window.removeEventListener("resize", updateScroll);
+    };
+  }, [availableQuarters.length, selection.year]);
+
   return (
     <section
       ref={ref}
@@ -69,61 +117,103 @@ export default function MilestonesAccordion() {
           "linear-gradient(160deg, #064e3b 0%, #052e20 55%, #021a0e 100%)",
       }}
     >
-      <div className="max-w-5xl mx-auto">
-        {/* ── Year tabs ── */}
-        <div className="flex items-center gap-2 mb-10 flex-wrap">
-          {AVAILABLE_YEARS.map((year, i) => (
-            <motion.button
-              key={year}
-              type="button"
-              onClick={() => handleYearChange(year)}
-              initial={{ opacity: 0, y: 10 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.4, delay: i * 0.06 }}
-              className={[
-                "relative px-5 py-2 rounded-full text-sm font-black uppercase tracking-[0.18em]",
-                "border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400",
-                selection.year === year
-                  ? "border-amber-400 text-amber-400 bg-amber-400/10"
-                  : "border-emerald-800 text-emerald-100/50 hover:border-emerald-600 hover:text-emerald-100/80",
-              ].join(" ")}
-            >
-              {year}
-              {selection.year === year && (
-                <motion.span
-                  layoutId="yearPill"
-                  className="absolute inset-0 rounded-full border border-amber-400/30 pointer-events-none"
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                />
-              )}
-            </motion.button>
-          ))}
-        </div>
 
-        {/* ── Milestone cards ── */}
+      {/* Milestone cards */}
+
+      <div className="max-w-5xl mx-auto">
+
         <div
+          ref={cardsRef}
           className={[
-            // Mobile: horizontal snap-scroll strip
-            "flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-6 px-6",
+            // Mobile horizontal scrolling
+            "flex gap-3 overflow-x-auto snap-x snap-mandatory",
+            "pb-3 -mx-6 px-6",
             "[&::-webkit-scrollbar]:hidden",
-            // Desktop: back to the original grid, scroll behavior turned off
-            "md:mx-0 md:px-0 md:overflow-visible md:snap-none md:grid md:grid-cols-2 md:gap-4",
+
+            // Desktop: preserve original layout
+            "md:mx-0 md:px-0 md:overflow-visible",
+            "md:snap-none md:grid md:grid-cols-2 md:gap-4",
           ].join(" ")}
-          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+          style={{
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
+          }}
         >
           {availableQuarters.map((quarter, i) => (
-            <MilestoneCard
+            <div
               key={quarter.id}
-              quarter={quarter}
-              isActive={selection.quarter === quarter.id}
-              index={i}
-              onClick={() => handleQuarterChange(quarter.id)}
-            />
+              data-milestone-card
+              className="snap-start shrink-0 md:shrink"
+            >
+              <MilestoneCard
+                quarter={quarter}
+                isActive={selection.quarter === quarter.id}
+                index={i}
+                onClick={() => handleQuarterChange(quarter.id)}
+              />
+            </div>
           ))}
         </div>
 
-        {/* ── Quarter summary — pushes down below the cards ── */}
-        {/*<QuarterMilestoneSection quarter={activeQuarterData} />*/}
+        {/* Mobile scroll indicator */}
+        {canScroll && (
+          <div className="md:hidden flex flex-col items-center gap-3 pt-3">
+
+            <motion.div
+              animate={{ x: [0, 5, 0] }}
+              transition={{
+                duration: 1.3,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              className="flex items-center gap-2 text-emerald-100/60"
+            >
+        <span className="text-[10px] font-bold uppercase tracking-[0.2em]">
+          Swipe to explore
+        </span>
+              <ChevronRight size={15} className="text-amber-400" />
+            </motion.div>
+
+            {/* Scroll progress */}
+            <div className="flex items-center gap-2">
+              {availableQuarters.map((quarter, i) => (
+                <button
+                  key={quarter.id}
+                  type="button"
+                  aria-label={`View ${quarter.id}`}
+                  onClick={() => {
+                    const card = cardsRef.current?.querySelectorAll(
+                      "[data-milestone-card]"
+                    )[i];
+
+                    card?.scrollIntoView({
+                      behavior: "smooth",
+                      inline: "start",
+                      block: "nearest",
+                    });
+                  }}
+                  className="p-1"
+                >
+                  <motion.span
+                    animate={{
+                      width: activeIndex === i ? 22 : 6,
+                      opacity: activeIndex === i ? 1 : 0.35,
+                    }}
+                    transition={{ duration: 0.3 }}
+                    className={`block h-1.5 rounded-full ${
+                      activeIndex === i
+                        ? "bg-amber-400"
+                        : "bg-emerald-200"
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/*  /!* ── Quarter summary — pushes down below the cards ── *!/*/}
+        {/*  /!*<QuarterMilestoneSection quarter={activeQuarterData} />*!/*/}
       </div>
     </section>
   );

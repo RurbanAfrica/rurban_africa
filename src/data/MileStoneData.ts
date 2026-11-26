@@ -85,7 +85,7 @@ export const MILESTONES_DATA: MilestonesDataMap = {
       dateRange: "Jul – Sept 2026",
       tagline: "Empowering Rural Futures",
       component: Q32026,
-      pdf: "/Q3_2026_IMPACT_UPDATE.pdf",
+      pdf: "/",
       stats: [],
     },
   },

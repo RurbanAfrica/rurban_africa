@@ -220,7 +220,7 @@ export default function Q22026() {
       >
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <a
-            href="/Q2_2026_IMPACT_UPDATE.pdf"
+            href="/"
             target="_blank"
             rel="noopener noreferrer"
             className="group inline-flex items-center gap-2.5
